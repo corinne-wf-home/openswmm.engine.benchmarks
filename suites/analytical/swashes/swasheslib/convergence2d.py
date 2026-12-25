@@ -81,12 +81,15 @@ CASE_PLAN = {
     "sampson-canal-2d": dict(levels=(90, 180, 360, 720), t_end=None),
 }
 #: every scheme: FULL_SWE written explicitly, global dt (LTS_TIERS 1), so o1 and
-#: o2 differ only in RECONSTRUCTION_ORDER (spatial; order 2 also SSP-RK2 in time).
+#: o2 differ only in RECONSTRUCTION_ORDER and the order-2 time scheme. The time
+#: scheme is named because the engine's order-2 default changed from RK2 to
+#: HANCOCK (engine d6fd7262); an unnamed deck follows whatever the build
+#: defaults to, and two builds then differ by more than the fix under study.
 SCHEMES = {
     "o1": {"MOMENTUM_EQUATION": "FULL_SWE", "RECONSTRUCTION_ORDER": "1",
            "LTS_TIERS": "1"},
     "o2": {"MOMENTUM_EQUATION": "FULL_SWE", "RECONSTRUCTION_ORDER": "2",
-           "LTS_TIERS": "1"},
+           "ORDER2_TIME_SCHEME": "HANCOCK", "LTS_TIERS": "1"},
 }
 FORMAL_ORDER = {"o1": 1.0, "o2": 2.0}
 DECK_2D_OPTS = {"OUTPUT_PRECISION": "FLOAT64"}
