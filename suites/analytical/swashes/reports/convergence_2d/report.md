@@ -3,7 +3,7 @@
 Everything below is **measured** unless marked *estimated*. All numbers come from the files in this folder:
 `errors.csv` (one row per case x scheme x level x time x variable x mask x norm), `orders.csv`, `functionals.csv`,
 `functionals_gci.csv`, `lake_rest.csv`, `runs.csv`, `sampson_shoreline_error_vs_time.csv/.png`, `loglog_<case>.png`,
-and the per-level kept artefacts under `levels/` (see "What is committed"). Driver: `swasheslib/convergence2d.py`
+and the per-level run output under `levels/`, which is generated locally and not committed (see "What is committed"). Driver: `swasheslib/convergence2d.py`
 (`python run_swashes.py convergence-2d run|analyze`). Status: revised after an independent review; the whole matrix was
 rerun with the corrected deck settings below.
 
@@ -430,7 +430,7 @@ What it shows:
 - **Sampson o2 Linf keeps growing**: 2.9, 7.1, 25, 36 m at dx = 100, 50, 25, 12.5 m. Its L1 order rises to 0.78 but the L1 error (4.8e5 m^3) is still 4.7 times the o1 error (1.03e5).
 - So the three-level picture was not a pre-asymptotic artefact: a fourth level makes the o2 shortfall clearer, not smaller.
 
-The `extract.npz` field files of these six levels (97 MB) are kept on disk but not committed (`.gitignore` here); their `errors.csv`, `functionals.csv`, `run_info.json` and engine reports are.
+The `extract.npz` field files of these six levels (97 MB) are kept on disk and not committed, like the rest of `levels/` (see "What is committed").
 
 ## Addendum 2026-12-03: rerun on the engine with the #228 fix (57ca5975)
 
@@ -494,6 +494,16 @@ Results are in `reports/convergence_2d_4eb5ff84/` (same layout; `extract.npz` no
   0.077 m (were 0.32, 0.21, 0.15, 0.098 m).
 - **Dam breaks.** Order-2 errors moved by a few percent at most; orders remain below 1 as expected at a discontinuity.
 
+**The order-2 comparison above mixes two engine changes** (added after review of PR #18, 20 Dec; not measured here). Between 57ca5975 and 4eb5ff84 the engine's
+order-2 default time scheme changed from RK2 to HANCOCK (engine d6fd7262). The decks of this study did not name a time scheme, so the 57ca5975 runs used RK2 and the
+4eb5ff84 runs used HANCOCK. Every order-2 difference reported in this addendum (emerged bump, Thacker, Sampson, dam breaks) is therefore the sum of the second #228
+shoreline fix and the time-scheme change, and this study cannot separate them. Order 1 does not use the setting and is unaffected. The reviewer reran the planar
+order-2 case on a current engine build: it reproduces the 4eb5ff84 errors to every printed digit on the first three meshes, RK2 gives errors 1 to 7 % larger than
+HANCOCK, and neither RK2, a smaller time step nor a 100 times lower dry threshold changes the error by more than a few percent. The Thacker order-2 shortfall is now
+tracked as engine issue HydroCouple/openswmm.engine#388. From this commit on the order-2 decks name the scheme (`ORDER2_TIME_SCHEME HANCOCK` in
+`convergence2d.SCHEMES`, as benchmarks #24 does for the UK cases), so a rerun on an engine with a different default stays comparable with the 4eb5ff84 results. The
+order-2 results on fdef8d32, 4c5fcc92 and 57ca5975 above were all taken with RK2.
+
 **Suite cells.** The two Thacker `2d-explicit` cells grade BASELINE-PASS on 4eb5ff84 against the pins taken on fdef8d32 (profile difference 1.9e-9 m at most), so
 the pins were not changed. Analytic L1(h): 30.1 % radial, 29.3 % planar, as before.
 
@@ -520,13 +530,14 @@ fbfc7d73 still writes the bare decimal.
 
 ## What is committed (git)
 
-- Not ignored (would be committed): `report.md`, all CSV/PNG, and `levels/` (renamed from `runs/` because `.gitignore:35` ignores `suites/**/runs/`): per-level `errors.csv`, `functionals.csv`,
-  `shoreline.csv`, `run_info.json`, `extract.npz`, `engine_stderr.txt`, `model_rpt.txt` and the coarsest `model.inp` of each case x scheme; plus `findings/` scripts, decks and results. Checked with
-  `git check-ignore`: none of these match an ignore rule (`*.rpt` and `*.out` do, which is why the engine reports are written as `model_rpt.txt`). Old default-precision `model.rpt` files left in the
-  earlier `findings/o2_cfl_sensitivity/*` folders are ignored and would not be committed.
-- The kept per-level extracts (`extract.npz`: centroids, bed, area, depth, vx, vy at the compare times; every frame for Sampson) total **24.7 MB** across the 42 levels and are not git-ignored;
-  `levels/` is 26 MB on disk.
-- `python run_swashes.py convergence-2d analyze` regenerates all CSVs/PNGs from `levels/` without an engine.
+- Committed: `report.md`, the aggregate CSVs and PNGs in each `reports/convergence_2d*/` folder, and the `findings/` scripts, decks and results.
+- Not committed: `levels/`, the per-level run output (`errors.csv`, `functionals.csv`, `shoreline.csv`, `run_info.json`, `extract.npz`, `engine_stderr.txt`,
+  `model_rpt.txt` and the coarsest `model.inp` of each case x scheme). It is about 27 MB for this folder plus 2 MB for each rerun folder, more with the fourth-level
+  field extracts (97 MB), and the repository's `.gitignore` excludes it (`reports/convergence_2d*/levels/`). It was committed on this branch up to 12bc8b8f and removed
+  at review; the paths under `levels/` quoted in this report refer to that local output.
+- `python run_swashes.py convergence-2d run` regenerates `levels/` with an engine; a level's deck alone comes from `convergence2d.build_level(case, scheme, nx)`.
+  Decks regenerate byte-identically to the ones that were run, except that order-2 decks now carry the `ORDER2_TIME_SCHEME HANCOCK` line (see the 2026-12-16 addendum).
+- `python run_swashes.py convergence-2d analyze` regenerates all CSVs/PNGs from a local `levels/` without an engine.
 
 ## Not done / unverified
 

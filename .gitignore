@@ -33,6 +33,10 @@ OUTPUT.MST
 # Suite run trees and generated score envelopes (the reports beside them ARE
 # committed; the runs that produced them are not).
 suites/**/runs/
+# 2D convergence study: per-level run output (decks, engine reports, field
+# extracts; about 30 MB a study). The aggregate CSVs and plots beside it are
+# committed; `run_swashes.py convergence-2d run` regenerates the levels.
+suites/analytical/swashes/reports/convergence_2d*/levels/
 suites/**/figures/
 suites/**/*_scores.json
 
