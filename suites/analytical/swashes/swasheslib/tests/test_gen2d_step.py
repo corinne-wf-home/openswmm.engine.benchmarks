@@ -9,6 +9,8 @@ from swasheslib import gen2d
     (0.25, "0:00:00.25"), (0.5, "0:00:00.5"), (0.125, "0:00:00.125"),
     (90.5, "0:01:30.5"), (1.0, "0:00:01"), (50.0, "0:00:50"),
     (3600.0, "1:00:00"),
+    # a hair off a whole second must not leave a token ending in a bare "."
+    (0.9999999, "0:00:01"), (1.0000004, "0:00:01"), (59.9999996, "0:01:00"),
 ])
 def test_step_token(seconds, token):
     assert gen2d._step(seconds) == token

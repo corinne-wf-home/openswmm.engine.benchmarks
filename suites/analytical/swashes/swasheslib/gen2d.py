@@ -34,11 +34,12 @@ def _step(seconds: float) -> str:
     seconds, else H:MM:SS.ss. A bare decimal must not be written here: the
     engine reads it as legacy decimal HOURS (OptionsHandler.cpp, legacyTime),
     so "0.25" meant 900 s and the run reported a single end-of-run frame."""
-    if abs(seconds - round(seconds)) < 1e-9:
-        return _hms(seconds)
-    whole = int(seconds)
-    frac = f"{seconds - whole:.6f}".rstrip("0")[1:]        # ".25"
-    return _hms(whole) + frac
+    # Round to microseconds first, so a value a hair off a whole second
+    # (0.9999999) carries into the seconds instead of leaving a bare "."
+    whole, micro = divmod(round(seconds * 1_000_000), 1_000_000)
+    if not micro:
+        return _hms(whole)
+    return _hms(whole) + "." + f"{micro:06d}".rstrip("0")  # ".25"
 
 
 def strip_ny(case: CaseSpec) -> int:
